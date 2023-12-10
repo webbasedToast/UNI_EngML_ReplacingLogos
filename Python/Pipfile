@@ -7,9 +7,9 @@ name = "pypi"
 jupyter = "*"
 torch = "*"
 matplotlib = "*"
+torchvision = "*"
 
 [dev-packages]
 
 [requires]
 python_version = "3.10"
-python_full_version = "3.10.11"
