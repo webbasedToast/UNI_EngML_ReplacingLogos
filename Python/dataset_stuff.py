@@ -13,7 +13,7 @@ class CustomDataset(Dataset):
 
         # Read the image set file
         with open(image_set_file, 'r') as file:
-            self.image_list = [line.strip() for line in file]
+            self.image_list = [line.strip() for line in file][:100]
 
     def __len__(self):
         return len(self.image_list)
