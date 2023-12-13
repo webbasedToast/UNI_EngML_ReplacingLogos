@@ -7,13 +7,13 @@ from xml.etree import ElementTree as ET
 
 
 class CustomDataset(Dataset):
-    def __init__(self, root_dir, image_set_file, transform=None):
+    def __init__(self, root_dir, image_set_file, transform=None, subset = 200):
         self.root_dir = root_dir
         self.transform = transform
 
         # Read the image set file
         with open(image_set_file, 'r') as file:
-            self.image_list = [line.strip() for line in file][:100]
+            self.image_list = [line.strip() for line in file][:subset]
 
     def __len__(self):
         return len(self.image_list)
