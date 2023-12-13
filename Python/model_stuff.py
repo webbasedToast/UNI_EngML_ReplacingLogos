@@ -10,22 +10,20 @@ class CompositeLoss(nn.Module):
         self.bce_loss = nn.BCEWithLogitsLoss()
 
     def forward(self, preds, targets):
-        # preds are of shape [batch_size, num_boxes, 5]
-        # targets are of shape [batch_size, num_boxes, 5]
 
         # Separate coordinates and objectness scores
-        coord_preds = preds[..., :4]
-        objectness_preds = preds[..., 4]
+        coord_preds = preds['boxes']
+        label_preds = preds['labels']
 
-        coord_targets = targets[..., :4]
-        objectness_targets = targets[..., 4]
+        coord_targets = targets['boxes']
+        label_targets = targets['labels'].float()
 
         # Compute losses
         coord_loss = self.mse_loss(coord_preds, coord_targets)
-        objectness_loss = self.bce_loss(objectness_preds, objectness_targets)
+        label_loss = self.bce_loss(label_preds, label_targets)
 
         # Combine losses
-        total_loss = coord_loss + objectness_loss
+        total_loss = coord_loss + label_loss
 
         return total_loss
 
@@ -48,13 +46,11 @@ class BoundingBoxCNN(nn.Module):
         self.conv6 = nn.Conv2d(1024, 1024, kernel_size=3, padding=1)
         self.bn6 = nn.BatchNorm2d(1024)
 
-        self.fc1 = nn.Linear(1024 * 8 * 8, 2048)
-        self.dropout1 = nn.Dropout(0.2)
-        self.fc2 = nn.Linear(2048, 512)
-        self.dropout2 = nn.Dropout(0.2)
-        self.fc3 = nn.Linear(512, 256)
-        self.dropout3 = nn.Dropout(0.2)
-        self.fc4 = nn.Linear(256, self.num_boxes * 5)
+        # Bounding box regression head
+        self.fc_bbox = nn.Linear(1024 * 8 * 8, self.num_boxes * 4)
+
+        # Classification head for binary classification
+        self.fc_cls = nn.Linear(1024 * 8 * 8, self.num_boxes)
 
     def forward(self, x):
         # Feature extraction
@@ -83,28 +79,17 @@ class BoundingBoxCNN(nn.Module):
         x = F.max_pool2d(x, 2)
         x = F.relu(x)
 
-
         # Flatten for fully connected layers
         x = x.view(-1, 1024 * 8 * 8)
 
-        # Bounding box regression and score
-        x = self.fc1(x)
-        #x = self.dropout1(x)
-        x = F.relu(x)
-        x = self.fc2(x)
-        #x = self.dropout2(x)
-        x = F.relu(x)
-        x = self.fc3(x)
-        #x = self.dropout3(x)
-        x = F.relu(x)
-        x = self.fc4(x)
+        # Bounding box regression
+        bbox = self.fc_bbox(x)
+        bbox = bbox.view(-1, self.num_boxes, 4)
 
-        # Reshape output to [batch_size, num_boxes, 5 (4 coordinates + 1 score)]
-        x = x.view(-1, self.num_boxes, 5)
+        # Binary classification (logo or no logo)
+        cls = self.fc_cls(x)
+        cls = torch.sigmoid(cls)
+        cls = cls.view(-1, self.num_boxes, 1)
+        cls = torch.squeeze(cls, -1)
 
-        # Conf between 0 and 1
-        coords = x[:, :, :4]
-        confidences = torch.sigmoid(x[:, :, 4])
-        x = torch.cat((coords, confidences.unsqueeze(-1)), dim=-1)
-
-        return x
+        return {'boxes': bbox, 'labels': cls}

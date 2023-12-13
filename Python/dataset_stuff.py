@@ -35,7 +35,7 @@ class CustomDataset(Dataset):
 
         # Initialize empty lists for bounding boxes
         boxes = []
-        objectness_scores = []
+        labels = []
 
         # Parse bounding boxes
         for obj in root.findall('.//object'):
@@ -53,16 +53,17 @@ class CustomDataset(Dataset):
 
             # Append bounding box coordinates to the list
             boxes.append([xmin, ymin, xmax, ymax])
-            objectness_scores.append(1)  # 1 indicates an object
+            labels.append(1)  # 1 indicates an object, 0 indicates background
 
         # Padding if less than max_boxes
         while len(boxes) < 5:
             boxes.append([0, 0, 0, 0])  # Zero padding for boxes
-            objectness_scores.append(0)  # 0 indicates no object
+            labels.append(0)  # 0 indicates no object
 
         # Convert to PyTorch tensor
-        boxes = torch.tensor(boxes, dtype=torch.float32)
-        objectness_scores = torch.tensor(objectness_scores, dtype=torch.float32)
+        target = {}
+        target['boxes'] = torch.tensor(boxes, dtype=torch.float32)
+        target['labels'] = torch.tensor(labels, dtype=torch.int64)
 
         # Load the image
         image = Image.open(img_name)
@@ -75,4 +76,4 @@ class CustomDataset(Dataset):
         if self.transform:
             image = self.transform(image)
 
-        return image, boxes, objectness_scores
+        return image, target
