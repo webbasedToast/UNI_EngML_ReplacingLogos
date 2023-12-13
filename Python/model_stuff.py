@@ -49,11 +49,11 @@ class BoundingBoxCNN(nn.Module):
         self.bn6 = nn.BatchNorm2d(1024)
 
         self.fc1 = nn.Linear(1024 * 8 * 8, 2048)
-        self.dropout1 = nn.Dropout(0.5)
+        self.dropout1 = nn.Dropout(0.2)
         self.fc2 = nn.Linear(2048, 512)
-        self.dropout2 = nn.Dropout(0.5)
+        self.dropout2 = nn.Dropout(0.2)
         self.fc3 = nn.Linear(512, 256)
-        self.dropout3 = nn.Dropout(0.5)
+        self.dropout3 = nn.Dropout(0.2)
         self.fc4 = nn.Linear(256, self.num_boxes * 5)
 
     def forward(self, x):
