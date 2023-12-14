@@ -55,15 +55,15 @@ class CustomDataset(Dataset):
             boxes.append([xmin, ymin, xmax, ymax])
             labels.append(1)  # 1 indicates an object, 0 indicates background
 
-        # Padding if less than max_boxes
-        while len(boxes) < 5:
-            boxes.append([0, 0, 0, 0])  # Zero padding for boxes
-            labels.append(0)  # 0 indicates no object
+        # # Padding if less than max_boxes
+        # while len(boxes) < 5:
+        #     boxes.append([0, 0, 0, 0])  # Zero padding for boxes
+        #     labels.append(0)  # 0 indicates no object
 
         # Convert to PyTorch tensor
         target = {}
-        target['boxes'] = torch.tensor(boxes, dtype=torch.float32)
-        target['labels'] = torch.tensor(labels, dtype=torch.int64)
+        target["boxes"] = torch.tensor(boxes, dtype=torch.float32)
+        target["labels"] = torch.tensor(labels, dtype=torch.int64)
 
         # Load the image
         image = Image.open(img_name)

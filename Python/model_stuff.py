@@ -1,31 +1,34 @@
 import torch
 from torch import nn
 import torch.nn.functional as F
-
+import torchvision.models.detection as detection_models
 
 class CompositeLoss(nn.Module):
     def __init__(self):
         super(CompositeLoss, self).__init__()
-        self.mse_loss = nn.MSELoss()
-        self.bce_loss = nn.BCEWithLogitsLoss()
+        self.mse_loss = nn.MSELoss(reduction='sum')
+        self.bce_loss = nn.BCEWithLogitsLoss(reduction='sum')
 
     def forward(self, preds, targets):
+        total_loss = 0.0
 
-        # Separate coordinates and objectness scores
-        coord_preds = preds['boxes']
-        label_preds = preds['labels']
+        for pred, target in zip(preds, targets):
+            # Separate coordinates and objectness scores
+            coord_preds = pred['boxes']
+            label_preds = pred['labels'].float()
 
-        coord_targets = targets['boxes']
-        label_targets = targets['labels'].float()
+            coord_targets = target['boxes']
+            label_targets = target['labels'].float()
 
-        # Compute losses
-        coord_loss = self.mse_loss(coord_preds, coord_targets)
-        label_loss = self.bce_loss(label_preds, label_targets)
+            # Compute losses
+            coord_loss = self.mse_loss(coord_preds, coord_targets)
+            label_loss = self.bce_loss(label_preds, label_targets)
 
-        # Combine losses
-        total_loss = coord_loss + label_loss
+            # Combine losses
+            total_loss += coord_loss + label_loss
 
-        return total_loss
+        # Average the loss across the batch
+        return total_loss / len(preds)
 
 
 class BoundingBoxCNN(nn.Module):
@@ -93,3 +96,14 @@ class BoundingBoxCNN(nn.Module):
         cls = torch.squeeze(cls, -1)
 
         return {'boxes': bbox, 'labels': cls}
+
+
+class MyFasterRcnn(torch.nn.Module):
+    def __init__(self):
+        super(MyFasterRcnn, self).__init__()
+        # Initialize Faster R-CNN model
+        self.faster_rcnn = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
+
+    def forward(self, images, targets=None):
+        # Forward through Faster R-CNN
+        return self.faster_rcnn(images, targets)
