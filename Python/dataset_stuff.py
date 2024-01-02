@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 
 
 class CustomDataset(Dataset):
-    def __init__(self, root_dir, image_set_file, transform=None, subset = 200):
+    def __init__(self, root_dir, image_set_file, transform=None, subset=200):
         self.root_dir = root_dir
         self.transform = transform
 
@@ -61,9 +61,7 @@ class CustomDataset(Dataset):
         #     labels.append(0)  # 0 indicates no object
 
         # Convert to PyTorch tensor
-        target = {}
-        target["boxes"] = torch.tensor(boxes, dtype=torch.float32)
-        target["labels"] = torch.tensor(labels, dtype=torch.int64)
+        target = {"boxes": torch.tensor(boxes, dtype=torch.float32), "labels": torch.tensor(labels, dtype=torch.int64)}
 
         # Load the image
         image = Image.open(img_name)
