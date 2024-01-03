@@ -2,7 +2,6 @@ import tkinter as tk
 
 from tkinter import filedialog
 from PIL import Image, ImageTk
-from PIL.Image import Image
 
 global image_input
 
