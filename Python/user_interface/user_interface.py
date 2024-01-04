@@ -28,17 +28,17 @@ class ReBrand(ctk.CTk):
                                          font=('Arial', 20, 'bold'))
         self.navbar_label.grid(row=0, column=0, sticky=ctk.NSEW, padx=10, pady=(20, 10))
         self.btn_import = ctk.CTkButton(master=self.navbar, text='Import Image', command=self.import_file)
-        self.btn_import.grid(row=1, column=0, sticky=ctk.NW, padx=10, pady=10)
+        self.btn_import.grid(row=1, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_mark = ctk.CTkButton(master=self.navbar, text='Mark Logo', command=self.mark_logo)
-        self.btn_mark.grid(row=2, column=0, sticky=ctk.NW, padx=10, pady=10)
+        self.btn_mark.grid(row=2, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_replace = ctk.CTkButton(master=self.navbar, text='Replace Logo', command=self.replace_logo)
-        self.btn_replace.grid(row=3, column=0, sticky=ctk.NW, padx=10, pady=10)
+        self.btn_replace.grid(row=3, column=0, sticky=ctk.N, padx=10, pady=10)
 
         # Add toggle for Appearance
         self.appearance_mode_label = ctk.CTkLabel(self.navbar, text="Appearance Mode:", anchor="w")
         self.appearance_mode_label.grid(row=5, column=0, padx=20, pady=(10, 0))
         self.appearance_mode_options = ctk.CTkOptionMenu(self.navbar,
-                                                         values=["Light", "Dark", "System"],
+                                                         values=["Light", "Dark"],
                                                          command=self.change_appearance_mode)
         self.appearance_mode_options.grid(row=6, column=0, padx=20, pady=(10, 10))
 
