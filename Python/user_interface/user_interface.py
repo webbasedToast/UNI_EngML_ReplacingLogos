@@ -44,17 +44,7 @@ class ReBrand(ctk.CTk):
 
         # Add Image Frame
         self.image_label = ctk.CTkLabel(self, text='')
-        self.image_label.grid(row=0, column=1, sticky=ctk.NSEW, padx=(40, 40), pady=(70, 70))
-
-        """
-        # Build Waiting Dialogs
-        self.waiting_dialog = tk.Toplevel(self.root)
-        self.waiting_dialog.title("Waiting..")
-        self.waiting_dialog.geometry("250x50")
-        self.waiting_dialog.lift()
-        self.waiting_dialog.withdraw()
-        self.waiting_dialog_label = ttk.Label(self.waiting_dialog, text="Please wait while the image is being processed")
-        """
+        self.image_label.grid(row=3, column=1, sticky=ctk.NSEW, padx=(40, 40), pady=(70, 70))
 
     def import_file(self):
         """ Opens a file dialog to import an image. """
@@ -71,17 +61,14 @@ class ReBrand(ctk.CTk):
             Takes the image gotten from import file and passes it into the logo detection (usage.ipynb).
             Gets the image with the marked logo from the detection and displays it in the UI.
         """
-        # self.waiting_dialog.deiconify()
-
         cvIMG_placeholder = None  # Replace with image_np from usage.ipynb
         self.display_img(Image.fromarray(cvIMG_placeholder))
-
-        # self.waiting_dialog.withdraw()
 
     def replace_logo(self):
         pass
 
-    def change_appearance_mode(self, mode):
+    @staticmethod
+    def change_appearance_mode(mode):
         """ Changes the appearance mode of the UI. """
         ctk.set_appearance_mode(mode)
 
