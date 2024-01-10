@@ -2,10 +2,11 @@ import customtkinter as ctk
 
 from customtkinter import filedialog
 from PIL import Image
+import usage as usg
 
 ctk.set_appearance_mode('system')
 
-
+file_path = None
 class ReBrand(ctk.CTk):
     # TODO: Add Waiting Dialogs to Mark and replace Methods
     def __init__(self):
@@ -47,6 +48,7 @@ class ReBrand(ctk.CTk):
         self.image_label.grid(row=3, column=1, sticky=ctk.NSEW, padx=(40, 40), pady=(70, 70))
 
     def import_file(self):
+        global file_path
         """ Opens a file dialog to import an image. """
         file_path = filedialog.askopenfilename(title='Select file to import',
                                                filetypes=[("Image files", "*.png;*.jpg;*.jpeg")])
@@ -56,13 +58,13 @@ class ReBrand(ctk.CTk):
             self.display_img(image_input)
 
     def mark_logo(self):
+        global file_path
         """
             TODO: use image_input for the ML Stuff
             Takes the image gotten from import file and passes it into the logo detection (usage.ipynb).
             Gets the image with the marked logo from the detection and displays it in the UI.
         """
-        cvIMG_placeholder = None  # Replace with image_np from usage.ipynb
-        self.display_img(Image.fromarray(cvIMG_placeholder))
+        self.display_img(Image.fromarray(usg.mark_image(file_path)))
 
     def replace_logo(self):
         pass
@@ -80,4 +82,5 @@ class ReBrand(ctk.CTk):
 
 if __name__ == '__main__':
     app = ReBrand()
+    usg.init_model()
     app.mainloop()
