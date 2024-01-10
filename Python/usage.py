@@ -102,8 +102,6 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
 
     return lines
 
-
-
 def blur_logos(image_path):
     global model
     image, original_size = preprocess_image(image_path)
@@ -117,14 +115,24 @@ def blur_logos(image_path):
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
     image_np = cv2.imread(image_path)
 
+    # Function to check if a box is inside another box
+    def is_inside(box1, box2):
+        return all([box1[0] >= box2[0], box1[1] >= box2[1], box1[2] <= box2[2], box1[3] <= box2[3]])
+
+    # Exclude boxes that are fully inside another larger box
+    filtered_boxes = []
+    for i, box in enumerate(scaled_boxes):
+        if not any(is_inside(box, other_box) for j, other_box in enumerate(scaled_boxes) if i != j):
+            filtered_boxes.append(box)
+
     desaturation_factor = 0.9
     font_face = cv2.FONT_HERSHEY_SIMPLEX
     font_scale = 3.0
-    thickness = 2
-    text = "Hier könnte ihre werbung stehen"
+    thickness = 1
+    text = "Hier koennte ihre werbung stehen"
 
-    for i in range(len(scaled_boxes)):
-        xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
+    for i in range(len(filtered_boxes)):
+        xmin, ymin, xmax, ymax = np.asarray(filtered_boxes[i]).astype(np.int32)
         # Blur with margin
         new_ymin, new_ymax = max(0, ymin - 10), min(image_np.shape[0], ymax + 10)
         new_xmin, new_xmax = max(0, xmin - 10), min(image_np.shape[1], xmax + 10)
