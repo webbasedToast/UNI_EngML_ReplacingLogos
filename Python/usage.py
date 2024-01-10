@@ -84,6 +84,26 @@ def mark_image(image_path):
                     (0, 0, 255), 1)
     return image_np[..., ::-1].copy()
 
+def wrap_text(text, box_width, font_face, font_scale, thickness):
+    """Wraps text to fit in the specified width."""
+    words = text.split()
+    lines = []
+    current_line = ""
+
+    for word in words:
+        test_line = f"{current_line} {word}".strip()
+        (test_width, _), _ = cv2.getTextSize(test_line, font_face, font_scale, thickness)
+        if test_width <= box_width:
+            current_line = test_line
+        else:
+            lines.append(current_line)
+            current_line = word
+    lines.append(current_line)  # Add the last line
+
+    return lines
+
+
+
 def blur_logos(image_path):
     global model
     image, original_size = preprocess_image(image_path)
@@ -97,21 +117,69 @@ def blur_logos(image_path):
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
     image_np = cv2.imread(image_path)
 
+    desaturation_factor = 0.9
+    font_face = cv2.FONT_HERSHEY_SIMPLEX
+    font_scale = 3.0
+    thickness = 2
+    text = "Hier könnte ihre werbung stehen"
+
     for i in range(len(scaled_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
-        # blur with margin
-        new_ymin, new_ymax = ymin - 10, ymax + 10
-        new_xmin, new_xmax = xmin - 10, xmax + 10
+        # Blur with margin
+        new_ymin, new_ymax = max(0, ymin - 10), min(image_np.shape[0], ymax + 10)
+        new_xmin, new_xmax = max(0, xmin - 10), min(image_np.shape[1], xmax + 10)
 
-        # Region within image boundaries
-        new_ymin = max(0, new_ymin)
-        new_ymax = min(image_np.shape[0], new_ymax)
-        new_xmin = max(0, new_xmin)
-        new_xmax = min(image_np.shape[1], new_xmax)
+        box_width = xmax - xmin
+        box_height = ymax - ymin
+        lines = wrap_text(text, box_width, font_face, font_scale, thickness)
 
-        # Define kernel size for blur
+        # Calculate total text block height
+        text_height_total = 0
+        for line in lines:
+            (_, text_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)
+            text_height_total += text_height + thickness
+
+        # Check if text fits in the box height, reduce font scale if necessary
+        while text_height_total > box_height and font_scale > 0:
+            font_scale -= 0.05
+            lines = wrap_text(text, box_width, font_face, font_scale, thickness)
+            text_height_total = 0
+            for line in lines:
+                (_, text_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)
+                text_height_total += text_height + thickness
+
+        # Centering the text block vertically
+        y_offset = ymin + (box_height - text_height_total) // 2
+
+        # Extract the region of interest
+        roi = image_np[new_ymin:new_ymax, new_xmin:new_xmax]
+
+        # Create a linear gradient mask
+        w, h = new_xmax - new_xmin, new_ymax - new_ymin
+        x_grad = np.tile(np.linspace(1, 0, w), (h, 1))
+        y_grad = np.tile(np.linspace(1, 0, h), (w, 1)).T
+        mask = np.minimum(x_grad, y_grad).astype(np.float32)
+        mask = cv2.merge([mask, mask, mask])  # Convert to 3-channel mask
+
+        # Convert ROI to grayscale and back to BGR (desaturated)
+        gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        color_roi = cv2.cvtColor(gray_roi, cv2.COLOR_GRAY2BGR)
+
+        # Apply gradient mask with desaturation factor
+        desaturated = cv2.addWeighted(roi, 1 - desaturation_factor, color_roi, desaturation_factor, 0)
+        desaturated = mask * desaturated + (1 - mask) * roi  # Apply mask
+
+        # Apply blur
         kernel_size = (30, 30)
+        blurred = cv2.blur(desaturated, kernel_size)
+        # Place the processed ROI back into the image
+        image_np[new_ymin:new_ymax, new_xmin:new_xmax] = blurred
+        # Draw each line of text
+        for line in lines:
+            (line_width, line_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)
+            text_x = xmin + (box_width - line_width) // 2
+            text_y = y_offset + line_height
+            cv2.putText(image_np, line, (text_x, text_y), font_face, font_scale, (0, 0, 255), thickness)
+            y_offset += line_height + thickness
 
-        image_np[new_ymin:new_ymax, new_xmin:new_xmax] = cv2.blur(image_np[new_ymin:new_ymax, new_xmin:new_xmax],
-                                                                  kernel_size)
     return image_np[..., ::-1].copy()
