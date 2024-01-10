@@ -83,3 +83,35 @@ def mark_image(image_path):
         cv2.putText(image_np, str(conf_scores[i].numpy()), (xmin, ymin - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                     (0, 0, 255), 1)
     return image_np[..., ::-1].copy()
+
+def blur_logos(image_path):
+    global model
+    image, original_size = preprocess_image(image_path)
+    device = next(model.parameters()).device
+    image = image.to(device)
+
+    with torch.no_grad():
+        predictions = model(image)
+    # move the predictions to cpu
+    predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
+    scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
+    image_np = cv2.imread(image_path)
+
+    for i in range(len(scaled_boxes)):
+        xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
+        # blur with margin
+        new_ymin, new_ymax = ymin - 10, ymax + 10
+        new_xmin, new_xmax = xmin - 10, xmax + 10
+
+        # Region within image boundaries
+        new_ymin = max(0, new_ymin)
+        new_ymax = min(image_np.shape[0], new_ymax)
+        new_xmin = max(0, new_xmin)
+        new_xmax = min(image_np.shape[1], new_xmax)
+
+        # Define kernel size for blur
+        kernel_size = (30, 30)
+
+        image_np[new_ymin:new_ymax, new_xmin:new_xmax] = cv2.blur(image_np[new_ymin:new_ymax, new_xmin:new_xmax],
+                                                                  kernel_size)
+    return image_np[..., ::-1].copy()

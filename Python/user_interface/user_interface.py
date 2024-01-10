@@ -60,14 +60,14 @@ class ReBrand(ctk.CTk):
     def mark_logo(self):
         global file_path
         """
-            TODO: use image_input for the ML Stuff
             Takes the image gotten from import file and passes it into the logo detection (usage.ipynb).
             Gets the image with the marked logo from the detection and displays it in the UI.
         """
         self.display_img(Image.fromarray(usg.mark_image(file_path)))
 
     def replace_logo(self):
-        pass
+        global file_path
+        self.display_img(Image.fromarray(usg.blur_logos(file_path)))
 
     @staticmethod
     def change_appearance_mode(mode):
