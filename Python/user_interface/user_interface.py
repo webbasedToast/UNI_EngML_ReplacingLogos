@@ -76,7 +76,14 @@ class ReBrand(ctk.CTk):
 
     def display_img(self, image):
         """ Displays the image in the UI. """
-        ctk_img = ctk.CTkImage(image, size=(1280, 720))
+        max_width = 1280
+        max_height = 720
+        width_ratio = max_width / image.width
+        height_ratio = max_height / image.height
+        scaling_factor = min(width_ratio, height_ratio)
+        new_width = int(image.width * scaling_factor)
+        new_height = int(image.height * scaling_factor)
+        ctk_img = ctk.CTkImage(image, size=(new_width, new_height))
         self.image_label.configure(image=ctk_img)
 
 
