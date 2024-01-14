@@ -5,49 +5,52 @@ from PIL import Image
 import usage as usg
 
 ctk.set_appearance_mode('system')
-
 file_path = None
+
+
 class ReBrand(ctk.CTk):
-    # TODO: Add Waiting Dialogs to Mark and replace Methods
     def __init__(self):
         super().__init__()
+        self.ctk_img = None
 
         # Configure UI Window
         self.title("ReBrand")
         self.geometry("1600x900")
         self.grid_columnconfigure(1, weight=1)
         self.grid_columnconfigure(2, weight=0)
-        self.grid_rowconfigure((0, 1, 2, 3), weight=1)
+        self.grid_rowconfigure((0, 1, 2, 3, 4), weight=1)
 
         # Define Navigation Bar
         self.navbar = ctk.CTkFrame(self, corner_radius=0)
-        self.navbar.grid(row=0, column=0, rowspan=4, sticky=ctk.NSEW)
-        self.navbar.grid_rowconfigure(3, weight=1)
+        self.navbar.grid(row=0, column=0, rowspan=5, sticky=ctk.NSEW)
+        self.navbar.grid_rowconfigure(5, weight=1)
 
         # Add Content to Navigation Bar
         self.navbar_label = ctk.CTkLabel(master=self.navbar, text='Change the Logos\ninside an Image',
                                          font=('Arial', 20, 'bold'))
         self.navbar_label.grid(row=0, column=0, sticky=ctk.NSEW, padx=10, pady=(20, 10))
-        self.btn_import = ctk.CTkButton(master=self.navbar, text='Import Image', command=self.import_file)
+        self.btn_import = ctk.CTkButton(master=self.navbar, text='Import Image', command=self.open_file)
         self.btn_import.grid(row=1, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_mark = ctk.CTkButton(master=self.navbar, text='Mark Logo', command=self.mark_logo)
         self.btn_mark.grid(row=2, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_replace = ctk.CTkButton(master=self.navbar, text='Replace Logo', command=self.replace_logo)
         self.btn_replace.grid(row=3, column=0, sticky=ctk.N, padx=10, pady=10)
+        self.btn_save_img = ctk.CTkButton(master=self.navbar, text='Save Image', command=self.save_image)
+        self.btn_save_img.grid(row=4, column=0, sticky=ctk.N, padx=10, pady=10)
 
         # Add toggle for Appearance
         self.appearance_mode_label = ctk.CTkLabel(self.navbar, text="Appearance Mode:", anchor="w")
-        self.appearance_mode_label.grid(row=5, column=0, padx=20, pady=(10, 0))
+        self.appearance_mode_label.grid(row=6, column=0, padx=20, pady=(10, 0))
         self.appearance_mode_options = ctk.CTkOptionMenu(self.navbar,
-                                                         values=["Light", "Dark"],
+                                                         values=["Light", "Dark"] if ctk.get_appearance_mode() == "Light" else ["Dark", "Light"],
                                                          command=self.change_appearance_mode)
-        self.appearance_mode_options.grid(row=6, column=0, padx=20, pady=(10, 10))
+        self.appearance_mode_options.grid(row=7, column=0, padx=20, pady=(10, 10))
 
         # Add Image Frame
         self.image_label = ctk.CTkLabel(self, text='')
         self.image_label.grid(row=3, column=1, sticky=ctk.NSEW, padx=(40, 40), pady=(70, 70))
 
-    def import_file(self):
+    def open_file(self):
         global file_path
         """ Opens a file dialog to import an image. """
         file_path = filedialog.askopenfilename(title='Select file to import',
@@ -56,6 +59,16 @@ class ReBrand(ctk.CTk):
             print(f"Selected file: {file_path}")
             image_input = Image.open(file_path)
             self.display_img(image_input)
+
+    def save_image(self):
+        """ Saves the current image to disk. """
+        global file_path
+
+        file_path = filedialog.asksaveasfilename(defaultextension=".png",
+                                                 filetypes=[("Image files", "*.png;*.jpg;*.jpeg")])
+        if file_path:
+            self.ctk_img.save(file_path)
+            print(f'Image saved to: {file_path}')
 
     def mark_logo(self):
         global file_path
@@ -76,11 +89,11 @@ class ReBrand(ctk.CTk):
 
     def display_img(self, image):
         """ Displays the image in the UI. """
-        ctk_img = ctk.CTkImage(image, size=(1280, 720))
-        self.image_label.configure(image=ctk_img)
+        self.ctk_img = ctk.CTkImage(image, size=(1280, 720))
+        self.image_label.configure(image=self.ctk_img)
 
 
 if __name__ == '__main__':
     app = ReBrand()
-    usg.init_model()
+    # usg.init_model()
     app.mainloop()
