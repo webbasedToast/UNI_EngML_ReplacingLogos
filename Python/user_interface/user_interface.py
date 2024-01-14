@@ -86,7 +86,7 @@ class ReBrand(ctk.CTk):
         global file_path
 
         if file_path:
-            self.processed_img = Image.fromarray(usg.mark_image(file_path))
+            self.processed_img = Image.fromarray(usg.mark_image(file_path, 'L'))
             self.display_img(self.processed_img)
 
     def replace_logo(self):
@@ -94,7 +94,7 @@ class ReBrand(ctk.CTk):
         global file_path
 
         if file_path:
-            self.processed_img = Image.fromarray(usg.blur_logos(file_path))
+            self.processed_img = Image.fromarray(usg.blur_logos(file_path, 'L'))
             self.display_img(self.processed_img)
 
     @staticmethod

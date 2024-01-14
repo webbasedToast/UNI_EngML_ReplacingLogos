@@ -13,13 +13,13 @@ def init_model():
     # Load the model
     model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
     model.load_state_dict(torch.load('../epoch24.pth'))
-    #model.load_state_dict(torch.load('../epoch49.pth'))
+    # model.load_state_dict(torch.load('../epoch49.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
 
-def preprocess_image(image_path, input_size=(512, 512)):
-    image = Image.open(image_path).convert('RGB')
+def preprocess_image(image_path, color_mode, input_size=(512, 512)):
+    image = Image.open(image_path).convert(color_mode)
     original_size = image.size
 
     # Resize and transform
@@ -63,9 +63,9 @@ def draw_boxes_on_image(image_path, boxes):
     return image
 
 
-def mark_image(image_path):
+def mark_image(image_path, color_mode):
     global model
-    image, original_size = preprocess_image(image_path)
+    image, original_size = preprocess_image(image_path, color_mode)
     device = next(model.parameters()).device
     image = image.to(device)
 
@@ -85,6 +85,7 @@ def mark_image(image_path):
                     (0, 0, 255), 1)
     return image_np[..., ::-1].copy()
 
+
 def wrap_text(text, box_width, font_face, font_scale, thickness):
     """Wraps text to fit in the specified width."""
     words = text.split()
@@ -103,9 +104,10 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
 
     return lines
 
-def blur_logos(image_path):
+
+def blur_logos(image_path, color_mode):
     global model
-    image, original_size = preprocess_image(image_path)
+    image, original_size = preprocess_image(image_path, color_mode)
     device = next(model.parameters()).device
     image = image.to(device)
 
@@ -116,8 +118,8 @@ def blur_logos(image_path):
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
     image_np = cv2.imread(image_path)
 
-    # Function to check if a box is inside another box
     def is_inside(box1, box2):
+        """ Function to check if a box is inside another box. """
         return all([box1[0] >= box2[0], box1[1] >= box2[1], box1[2] <= box2[2], box1[3] <= box2[3]])
 
     # Exclude boxes that are fully inside another larger box
@@ -183,6 +185,7 @@ def blur_logos(image_path):
         blurred = cv2.blur(desaturated, kernel_size)
         # Place the processed ROI back into the image
         image_np[new_ymin:new_ymax, new_xmin:new_xmax] = blurred
+
         # Draw each line of text
         for line in lines:
             (line_width, line_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)

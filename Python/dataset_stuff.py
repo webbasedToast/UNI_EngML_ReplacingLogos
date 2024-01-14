@@ -66,9 +66,16 @@ class CustomDataset(Dataset):
         # Load the image
         image = Image.open(img_name)
 
-        # Convert grayscale images to RGB by duplicating channels
-        if image.mode != 'RGB':
-            image = image.convert('RGB')
+        def convert_image(_image, _color_format):
+            """ Convert images Color format. """
+            if _color_format and _image.mode != 'RGB':
+                _image = _image.convert('RGB')
+            elif not _color_format and _image.mode != 'L':
+                _image = _image.convert('L')
+
+            return _image
+
+        image = convert_image(image, False)  # Set 'False' if Grayscale Images wanted
 
         # Resize image if provided
         if self.transform:

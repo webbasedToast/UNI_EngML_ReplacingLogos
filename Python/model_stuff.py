@@ -3,6 +3,7 @@ from torch import nn
 import torch.nn.functional as F
 import torchvision.models.detection as detection_models
 
+
 class CompositeLoss(nn.Module):
     def __init__(self):
         super(CompositeLoss, self).__init__()
