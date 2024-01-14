@@ -11,7 +11,10 @@ file_path = None
 class ReBrand(ctk.CTk):
     def __init__(self):
         super().__init__()
+
+        # Initialize Image Placeholders
         self.ctk_img = None
+        self.processed_img = None
 
         # Configure UI Window
         self.title("ReBrand")
@@ -57,30 +60,42 @@ class ReBrand(ctk.CTk):
                                                filetypes=[("Image files", "*.png;*.jpg;*.jpeg")])
         if file_path:
             print(f"Selected file: {file_path}")
-            image_input = Image.open(file_path)
-            self.display_img(image_input)
+            self.ctk_img = Image.open(file_path)
+            self.processed_img = self.ctk_img
+            self.display_img(self.ctk_img)
 
     def save_image(self):
         """ Saves the current image to disk. """
         global file_path
 
+        if not hasattr(self, 'processed_img') or self.processed_img is None:
+            print("No image available!")
+            return
+
         file_path = filedialog.asksaveasfilename(defaultextension=".png",
                                                  filetypes=[("Image files", "*.png;*.jpg;*.jpeg")])
         if file_path:
-            self.ctk_img.save(file_path)
+            self.processed_img.save(file_path)
             print(f'Image saved to: {file_path}')
 
     def mark_logo(self):
-        global file_path
         """
             Takes the image gotten from import file and passes it into the logo detection (usage.ipynb).
             Gets the image with the marked logo from the detection and displays it in the UI.
         """
-        self.display_img(Image.fromarray(usg.mark_image(file_path)))
+        global file_path
+
+        if file_path:
+            self.processed_img = Image.fromarray(usg.mark_image(file_path))
+            self.display_img(self.processed_img)
 
     def replace_logo(self):
+        """ Passes the imported image into the logo detection and applies a WhiteNoise Blur on the found logos. """
         global file_path
-        self.display_img(Image.fromarray(usg.blur_logos(file_path)))
+
+        if file_path:
+            self.processed_img = Image.fromarray(usg.blur_logos(file_path))
+            self.display_img(self.processed_img)
 
     @staticmethod
     def change_appearance_mode(mode):
@@ -96,8 +111,9 @@ class ReBrand(ctk.CTk):
         scaling_factor = min(width_ratio, height_ratio)
         new_width = int(image.width * scaling_factor)
         new_height = int(image.height * scaling_factor)
-        ctk_img = ctk.CTkImage(image, size=(new_width, new_height))
-        self.image_label.configure(image=ctk_img)
+
+        self.ctk_img = ctk.CTkImage(image, size=(new_width, new_height))
+        self.image_label.configure(image=self.ctk_img)
 
 
 if __name__ == '__main__':
