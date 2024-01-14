@@ -2,6 +2,7 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 import torchvision.models.detection as detection_models
+# ToDo: from torchvision.ops import complete_box_iou_loss
 
 
 class CompositeLoss(nn.Module):
@@ -22,6 +23,7 @@ class CompositeLoss(nn.Module):
             label_targets = target['labels'].float()
 
             # Compute losses
+            # ToDo: Loss computation here with complete_box_iou_loss(coord_targets, coord_preds,...) ??
             coord_loss = self.mse_loss(coord_preds, coord_targets)
             label_loss = self.bce_loss(label_preds, label_targets)
 
