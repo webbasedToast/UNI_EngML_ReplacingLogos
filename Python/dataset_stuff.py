@@ -7,13 +7,16 @@ from xml.etree import ElementTree as ET
 
 
 class CustomDataset(Dataset):
-    def __init__(self, root_dir, image_set_file, transform=None, subset=200):
+    def __init__(self, root_dir, image_set_file, transform=None, subset=-1):
         self.root_dir = root_dir
         self.transform = transform
 
         # Read the image set file
         with open(image_set_file, 'r') as file:
-            self.image_list = [line.strip() for line in file][:subset]
+            if subset == -1:
+                self.image_list = [line.strip() for line in file]
+            else:
+                self.image_list = [line.strip() for line in file][:subset]
 
     def __len__(self):
         return len(self.image_list)
@@ -75,7 +78,7 @@ class CustomDataset(Dataset):
 
             return _image
 
-        image = convert_image(image, False)  # Set 'False' if Grayscale Images wanted
+        image = convert_image(image, True)  # Set 'False' if Grayscale Images wanted
 
         # Resize image if provided
         if self.transform:
