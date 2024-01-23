@@ -44,13 +44,17 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
     for box, score in zip(boxes, scores):
         # Scale box coordinates
         xmin, ymin, xmax, ymax = box
+
         x_scale = original_size[0] / input_size[0]
         y_scale = original_size[1] / input_size[1]
+
         xmin, xmax = xmin * x_scale, xmax * x_scale
         ymin, ymax = ymin * y_scale, ymax * y_scale
+
         if score > 0.0:
             scaled_boxes.append([xmin, ymin, xmax, ymax])
             confidence_scores.append(score)
+
     print(confidence_scores)
     return scaled_boxes, confidence_scores
 
