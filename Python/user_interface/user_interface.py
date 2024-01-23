@@ -1,7 +1,7 @@
 import customtkinter as ctk
-
-from customtkinter import filedialog
 from PIL import Image
+from customtkinter import filedialog
+
 import usage as usg
 
 ctk.set_appearance_mode('system')

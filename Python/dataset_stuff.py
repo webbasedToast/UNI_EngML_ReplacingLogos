@@ -1,9 +1,10 @@
 import os
-
-from PIL import Image
-import torch
-from torch.utils.data import Dataset
 from xml.etree import ElementTree as ET
+
+import numpy as np
+import torch
+from PIL import Image
+from torch.utils.data import Dataset
 
 
 class CustomDataset(Dataset):
@@ -79,6 +80,8 @@ class CustomDataset(Dataset):
             return _image
 
         image = convert_image(image, True)  # Set 'False' if Grayscale Images wanted
+
+        image = np.array(image) / 255.0
 
         # Resize image if provided
         if self.transform:

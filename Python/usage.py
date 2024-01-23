@@ -1,9 +1,9 @@
-import torch
-import torchvision.transforms as transforms
-from PIL import Image, ImageDraw
-import torchvision.models.detection as detection_models
 import cv2
 import numpy as np
+import torch
+import torchvision.models.detection as detection_models
+import torchvision.transforms as transforms
+from PIL import Image, ImageDraw
 
 model = None
 
@@ -21,6 +21,8 @@ def init_model():
 def preprocess_image(image_path, color_mode, input_size=(512, 512)):
     image = Image.open(image_path).convert(color_mode)
     original_size = image.size
+
+    image = np.array(image) / 255.0
 
     # Resize and transform
     transform = transforms.Compose([
