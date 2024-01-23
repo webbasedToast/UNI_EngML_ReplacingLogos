@@ -56,6 +56,7 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
 
 
 def draw_boxes_on_image(image_path, boxes):
+    # ToDo: This one isn't used anywhere?
     image = Image.open(image_path)
     draw = ImageDraw.Draw(image)
 
@@ -67,24 +68,36 @@ def draw_boxes_on_image(image_path, boxes):
 
 def mark_image(image_path, color_mode):
     global model
+
     image, original_size = preprocess_image(image_path, color_mode)
     device = next(model.parameters()).device
     image = image.to(device)
 
     with torch.no_grad():
         predictions = model(image)
-    # move the predictions to cpu
+
+    # Move the predictions to cpu
     predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
+
     image_np = cv2.imread(image_path)
+    image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB) # Does it work? Is it needed? I don't know
 
     # Draw bounding boxes
     for i in range(len(scaled_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
+
+        # Reconvert boxes from percentiles to pixels
+        ymin = int(ymin * original_size[0])
+        xmin = int(xmin * original_size[1])
+        ymax = int(ymax * original_size[0])
+        xmax = int(xmax * original_size[1])
+
         cv2.rectangle(image_np, (xmin, ymin), (xmax, ymax), (0, 0, 255), 2)
         # write the score on the image
         cv2.putText(image_np, str(conf_scores[i].numpy()), (xmin, ymin - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                     (0, 0, 255), 1)
+
     return image_np[..., ::-1].copy()
 
 
@@ -109,16 +122,20 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
 
 def blur_logos(image_path, color_mode):
     global model
+
     image, original_size = preprocess_image(image_path, color_mode)
     device = next(model.parameters()).device
     image = image.to(device)
 
     with torch.no_grad():
         predictions = model(image)
-    # move the predictions to cpu
+
+    # Move the predictions to cpu
     predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
+
     image_np = cv2.imread(image_path)
+    image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)
 
     def is_inside(box1, box2):
         """ Function to check if a box is inside another box. """
@@ -138,6 +155,13 @@ def blur_logos(image_path, color_mode):
 
     for i in range(len(filtered_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(filtered_boxes[i]).astype(np.int32)
+
+        # Reconvert boxes from percentiles to pixels
+        ymin = int(ymin * original_size[0])
+        xmin = int(xmin * original_size[1])
+        ymax = int(ymax * original_size[0])
+        xmax = int(xmax * original_size[1])
+
         # Blur with margin
         new_ymin, new_ymax = max(0, ymin - 10), min(image_np.shape[0], ymax + 10)
         new_xmin, new_xmax = max(0, xmin - 10), min(image_np.shape[1], xmax + 10)
