@@ -81,8 +81,6 @@ class CustomDataset(Dataset):
 
         image = convert_image(image, True)  # Set 'False' if Grayscale Images wanted
 
-        image = np.array(image) / 255.0
-
         # Resize image if provided
         if self.transform:
             image = self.transform(image)
