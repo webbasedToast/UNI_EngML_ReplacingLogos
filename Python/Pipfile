@@ -12,6 +12,7 @@ torchvision = "0.16.1"
 torchaudio = "2.1.1"
 tqdm = "*"
 scikit-learn = "*"
+opencv-python = "*"
 
 [dev-packages]
 
