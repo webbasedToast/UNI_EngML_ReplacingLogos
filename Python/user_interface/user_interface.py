@@ -9,6 +9,7 @@ file_path = None
 
 
 class ReBrand(ctk.CTk):
+    """ Class that realizes the User-Interface for the "ReBrand"-Application. """
     def __init__(self):
         super().__init__()
 
@@ -54,8 +55,9 @@ class ReBrand(ctk.CTk):
         self.image_label.grid(row=3, column=1, sticky=ctk.NSEW, padx=(40, 40), pady=(70, 70))
 
     def open_file(self):
-        global file_path
         """ Opens a file dialog to import an image. """
+        global file_path
+
         file_path = filedialog.askopenfilename(title='Select file to import',
                                                filetypes=[("Image files", "*.png;*.jpg;*.jpeg")])
         if file_path:
@@ -80,7 +82,7 @@ class ReBrand(ctk.CTk):
 
     def mark_logo(self):
         """
-            Takes the image gotten from import file and passes it into the logo detection (usage.ipynb).
+            Takes the image gotten from import file and passes it into the logo detection `usage.py`.
             Gets the image with the marked logo from the detection and displays it in the UI.
         """
         global file_path
@@ -103,7 +105,10 @@ class ReBrand(ctk.CTk):
         ctk.set_appearance_mode(mode)
 
     def display_img(self, image):
-        """ Displays the image in the UI. """
+        """
+        Displays and scales the image in the UI.
+        The image is scaled in a 16:9 ratio with a maximum size of 1280x720 pixels.
+        """
         max_width = 1280
         max_height = 720
         width_ratio = max_width / image.width

@@ -1,7 +1,6 @@
 import os
 from xml.etree import ElementTree as ET
 
-import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
@@ -58,11 +57,6 @@ class CustomDataset(Dataset):
             # Append bounding box coordinates to the list
             boxes.append([xmin, ymin, xmax, ymax])
             labels.append(1)  # 1 indicates an object, 0 indicates background
-
-        # # Padding if less than max_boxes
-        # while len(boxes) < 5:
-        #     boxes.append([0, 0, 0, 0])  # Zero padding for boxes
-        #     labels.append(0)  # 0 indicates no object
 
         # Convert to PyTorch tensor
         target = {"boxes": torch.tensor(boxes, dtype=torch.float32), "labels": torch.tensor(labels, dtype=torch.int64)}
