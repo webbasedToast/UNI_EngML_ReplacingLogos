@@ -3,22 +3,30 @@ import numpy as np
 import torch
 import torchvision.models.detection as detection_models
 import torchvision.transforms as transforms
-from PIL import Image, ImageDraw
+from PIL import Image
 
 model = None
 
 
 def init_model():
+    """ Initializes the used faster RCNN Model and imports the model weights gotten in the training step. """
     global model
     # Load the model
     model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
     model.load_state_dict(torch.load('../epoch24.pth'))
-    # model.load_state_dict(torch.load('../epoch49.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
 
-def preprocess_image(image_path, color_mode, input_size=(512, 512)):
+def preprocess_image(image_path, color_mode):
+    """
+    Preprocesses an image by resizing it and applying color correction to it.
+
+    :param image_path: The file path of the image
+    :param color_mode: Determines the color type of the image. Can either be RGB or grayscale
+
+    :return: The preprocessed image and its original width and height
+    """
     image = Image.open(image_path).convert(color_mode)
     original_size = image.size
 
@@ -32,6 +40,15 @@ def preprocess_image(image_path, color_mode, input_size=(512, 512)):
 
 
 def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
+    """
+    Scales the bounding boxes returned by the ML-model back to the original image size.
+
+    :param predictions: Predicted box coordinates and confidence scores
+    :param original_size: The original size of the image
+    :param input_size:  Size to which the image was rescaled for the classification. Defaults to 512x512
+
+    :return: Coordinates of the bounding boxes scaled to the original image size and the confidence scores of each box
+    """
     scaled_boxes = []
     confidence_scores = []
 
@@ -52,22 +69,19 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
             scaled_boxes.append([xmin, ymin, xmax, ymax])
             confidence_scores.append(score)
 
-    print(confidence_scores)
     return scaled_boxes, confidence_scores
 
 
-def draw_boxes_on_image(image_path, boxes):
-    # ToDo: This one isn't used anywhere?
-    image = Image.open(image_path)
-    draw = ImageDraw.Draw(image)
-
-    for box in boxes:
-        draw.rectangle(box, outline='red', width=2)
-
-    return image
-
-
 def mark_image(image_path, color_mode):
+    """
+    Takes an image as input and predicts the bounding boxes of potential logos inside the image.
+    Will also mark the bounding boxes by drawing them on the image.
+
+    :param image_path: Path to the image
+    :param color_mode: Determines the color space of the image. Can either be RGB or grayscale
+
+    :return: The marked image as a numpy array readable by opencv
+    """
     global model
 
     image, original_size = preprocess_image(image_path, color_mode)
@@ -82,7 +96,7 @@ def mark_image(image_path, color_mode):
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
 
     image_np = cv2.imread(image_path)
-    image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB) # Does it work? Is it needed? I don't know
+    image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)
 
     # Draw bounding boxes
     for i in range(len(scaled_boxes)):
@@ -96,14 +110,14 @@ def mark_image(image_path, color_mode):
 
         cv2.rectangle(image_np, (xmin, ymin), (xmax, ymax), (0, 0, 255), 2)
         # write the score on the image
-        cv2.putText(image_np, str(conf_scores[i].numpy()), (xmin, ymin - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
-                    (0, 0, 255), 1)
+        cv2.putText(image_np, str(conf_scores[i].numpy()), (xmin, ymin - 10), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.5, (0, 0, 255), 1)
 
     return image_np[..., ::-1].copy()
 
 
 def wrap_text(text, box_width, font_face, font_scale, thickness):
-    """Wraps text to fit in the specified width."""
+    """ Wraps text to fit in the specified width. """
     words = text.split()
     lines = []
     current_line = ""
@@ -116,12 +130,23 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
         else:
             lines.append(current_line)
             current_line = word
-    lines.append(current_line)  # Add the last line
+
+    # Add the last line
+    lines.append(current_line)
 
     return lines
 
 
 def blur_logos(image_path, color_mode):
+    """
+    Takes an image as input and predicts the bounding boxes of potential logos inside the image.
+    Will also blurr the space inside any predicted bounding boxes and instead fill it with a custom message.
+
+    :param image_path: Path to the image
+    :param color_mode: Determines the color space of the image. Can either be RGB or grayscale
+
+    :return: The blurred image as a numpy array readable by opencv
+    """
     global model
 
     image, original_size = preprocess_image(image_path, color_mode)
