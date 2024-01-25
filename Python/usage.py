@@ -6,13 +6,20 @@ import torchvision.transforms as transforms
 from PIL import Image
 
 model = None
+color_dict = {
+    'red': (255, 0, 0),
+    'yellow': (255, 255, 0),
+    'green': (0, 255, 0),
+    'blue': (0, 0, 255),
+    'black': (0, 0, 0)
+}
 
 
 def init_model():
     """ Initializes the used faster RCNN Model and imports the model weights gotten in the training step. """
     global model
     # Load the model
-    model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
+    model = detection_models.fasterrcnn_resnet50_fpn(weights=None, num_classes=2)
     model.load_state_dict(torch.load('../saved_epochs/epoch29.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
@@ -135,12 +142,15 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
     return lines
 
 
-def blur_logos(image_path):
+def blur_logos(image_path, text, _color):
     """
     Takes an image as input and predicts the bounding boxes of potential logos inside the image.
     Will also blurr the space inside any predicted bounding boxes and instead fill it with a custom message.
 
+
     :param image_path: Path to the image
+    :param text: Text which shall be shown instead of the original logo
+    :param _color: Defines the textcolor
 
     :return: The blurred image as a numpy array readable by opencv
     """
@@ -174,7 +184,6 @@ def blur_logos(image_path):
     font_face = cv2.FONT_HERSHEY_SIMPLEX
     font_scale = 3.0
     thickness = 1
-    text = "Hier koennte ihre werbung stehen"
 
     for i in range(len(filtered_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(filtered_boxes[i]).astype(np.int32)
@@ -240,7 +249,7 @@ def blur_logos(image_path):
             (line_width, line_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)
             text_x = xmin + (box_width - line_width) // 2
             text_y = y_offset + line_height
-            cv2.putText(image_np, line, (text_x, text_y), font_face, font_scale, (0, 0, 255), thickness)
+            cv2.putText(image_np, line, (text_x, text_y), font_face, font_scale, color_dict[_color], thickness)
             y_offset += line_height + thickness
 
     return image_np[..., ::-1].copy()

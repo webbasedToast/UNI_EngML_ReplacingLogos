@@ -1,3 +1,5 @@
+from tkinter import simpledialog
+
 import customtkinter as ctk
 from PIL import Image
 from customtkinter import filedialog
@@ -37,7 +39,7 @@ class ReBrand(ctk.CTk):
         self.btn_import.grid(row=1, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_mark = ctk.CTkButton(master=self.navbar, text='Mark Logo', command=self.mark_logo)
         self.btn_mark.grid(row=2, column=0, sticky=ctk.N, padx=10, pady=10)
-        self.btn_replace = ctk.CTkButton(master=self.navbar, text='Replace Logo', command=self.replace_logo)
+        self.btn_replace = ctk.CTkButton(master=self.navbar, text='Replace Logo', command=self.get_replacement_params)
         self.btn_replace.grid(row=3, column=0, sticky=ctk.N, padx=10, pady=10)
         self.btn_save_img = ctk.CTkButton(master=self.navbar, text='Save Image', command=self.save_image)
         self.btn_save_img.grid(row=4, column=0, sticky=ctk.N, padx=10, pady=10)
@@ -47,7 +49,7 @@ class ReBrand(ctk.CTk):
         self.appearance_mode_label.grid(row=6, column=0, padx=20, pady=(10, 0))
         self.appearance_mode_options = ctk.CTkOptionMenu(self.navbar,
                                                          values=["Light", "Dark"] if ctk.get_appearance_mode() == "Light" else ["Dark", "Light"],
-                                                         command=self.change_appearance_mode)
+                                                         command=ctk.set_appearance_mode)
         self.appearance_mode_options.grid(row=7, column=0, padx=20, pady=(10, 10))
 
         # Add Image Frame
@@ -65,6 +67,13 @@ class ReBrand(ctk.CTk):
             self.ctk_img = Image.open(file_path)
             self.processed_img = self.ctk_img
             self.display_img(self.ctk_img)
+
+    def get_replacement_params(self):
+        text = simpledialog.askstring('Replace Logo', 'Enter Text:')
+        if text is not None:
+            color = simpledialog.askstring('Replace Logo', 'Choose Color:')
+            if color.lower() in ['blue', 'green', 'red', 'black']:
+                self.replace_logo(text, color)
 
     def save_image(self):
         """ Saves the current image to disk. """
@@ -91,18 +100,13 @@ class ReBrand(ctk.CTk):
             self.processed_img = Image.fromarray(usg.mark_image(file_path))
             self.display_img(self.processed_img)
 
-    def replace_logo(self):
+    def replace_logo(self, text, color):
         """ Passes the imported image into the logo detection and applies a WhiteNoise Blur on the found logos. """
         global file_path
 
         if file_path:
-            self.processed_img = Image.fromarray(usg.blur_logos(file_path))
+            self.processed_img = Image.fromarray(usg.blur_logos(file_path, text, color))
             self.display_img(self.processed_img)
-
-    @staticmethod
-    def change_appearance_mode(mode):
-        """ Changes the appearance mode of the UI. """
-        ctk.set_appearance_mode(mode)
 
     def display_img(self, image):
         """
