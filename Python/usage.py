@@ -19,8 +19,8 @@ def init_model():
     """ Initializes the used faster RCNN Model and imports the model weights gotten in the training step. """
     global model
     # Load the model
-    model = detection_models.fasterrcnn_resnet50_fpn(weights=None, num_classes=2)
-    model.load_state_dict(torch.load('../saved_epochs/epoch29.pth'))
+    model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
+    model.load_state_dict(torch.load('../saved_epochs/epoch11.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
@@ -65,8 +65,8 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
         # Scale box coordinates
         xmin, ymin, xmax, ymax = box
 
-        x_scale = original_size[0] / input_size[0]
-        y_scale = original_size[1] / input_size[1]
+        x_scale = original_size[0]
+        y_scale = original_size[1]
 
         xmin, xmax = xmin * x_scale, xmax * x_scale
         ymin, ymax = ymin * y_scale, ymax * y_scale
@@ -99,6 +99,7 @@ def mark_image(image_path):
     # Move the predictions to cpu
     predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
     scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
+    print(f"Found {len(scaled_boxes)} logos in the image.")
 
     image_np = cv2.imread(image_path)
     # image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)  # Out for now
