@@ -49,10 +49,10 @@ class CustomDataset(Dataset):
             ymax = int(bbox.find('ymax').text)
 
             # Resize bounding box coordinates
-            xmin = ((xmin * target_width) / original_width) / target_width
-            ymin = ((ymin * target_height) / original_height) / target_height
-            xmax = ((xmax * target_width) / original_width) / target_width
-            ymax = ((ymax * target_height) / original_height) / target_height
+            xmin = xmin * target_width / original_width
+            ymin = ymin * target_height / original_height
+            xmax = xmax * target_width / original_width
+            ymax = ymax * target_height / original_height
 
             # Append bounding box coordinates to the list
             boxes.append([xmin, ymin, xmax, ymax])
@@ -68,8 +68,6 @@ class CustomDataset(Dataset):
             """ Convert images Color format. """
             if _color_format and _image.mode != 'RGB':
                 _image = _image.convert('RGB')
-            elif not _color_format and _image.mode != 'L':
-                _image = _image.convert('L')
 
             return _image
 

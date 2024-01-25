@@ -7,11 +7,24 @@ from PIL import Image
 
 model = None
 color_dict = {
-    'red': (255, 0, 0),
-    'yellow': (255, 255, 0),
+    'red': (0, 0, 255),
+    'yellow': (0, 255, 255),
     'green': (0, 255, 0),
-    'blue': (0, 0, 255),
-    'black': (0, 0, 0)
+    'blue': (255, 0, 0),
+    'black': (0, 0, 0),
+    'white': (255, 255, 255),
+    'orange': (0, 165, 255),
+    'purple': (128, 0, 128),
+    'pink': (255, 192, 203),
+    'brown': (165, 42, 42),
+    'gray': (128, 128, 128),
+    'cyan': (0, 255, 255),
+    'magenta': (255, 0, 255),
+    'olive': (128, 128, 0),
+    'lime': (0, 255, 0),
+    'maroon': (128, 0, 0),
+    'navy': (0, 0, 128),
+    'teal': (0, 128, 128)
 }
 
 
@@ -20,7 +33,7 @@ def init_model():
     global model
     # Load the model
     model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
-    model.load_state_dict(torch.load('../saved_epochs/epoch11.pth'))
+    model.load_state_dict(torch.load('../epoch24.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
@@ -65,13 +78,13 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
         # Scale box coordinates
         xmin, ymin, xmax, ymax = box
 
-        x_scale = original_size[0]
-        y_scale = original_size[1]
+        x_scale = original_size[0] / input_size[0]
+        y_scale = original_size[1] / input_size[1]
 
         xmin, xmax = xmin * x_scale, xmax * x_scale
         ymin, ymax = ymin * y_scale, ymax * y_scale
 
-        if score > 0.0:
+        if score > 0.35:
             scaled_boxes.append([xmin, ymin, xmax, ymax])
             confidence_scores.append(score)
 
@@ -107,12 +120,6 @@ def mark_image(image_path):
     # Draw bounding boxes
     for i in range(len(scaled_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
-
-        # Reconvert boxes from percentiles to pixels
-        ymin = int(ymin * original_size[0])
-        xmin = int(xmin * original_size[1])
-        ymax = int(ymax * original_size[0])
-        xmax = int(xmax * original_size[1])
 
         cv2.rectangle(image_np, (xmin, ymin), (xmax, ymax), (0, 0, 255), 2)
         # write the score on the image
@@ -188,12 +195,6 @@ def blur_logos(image_path, text, _color):
 
     for i in range(len(filtered_boxes)):
         xmin, ymin, xmax, ymax = np.asarray(filtered_boxes[i]).astype(np.int32)
-
-        # Reconvert boxes from percentiles to pixels
-        ymin = int(ymin * original_size[0])
-        xmin = int(xmin * original_size[1])
-        ymax = int(ymax * original_size[0])
-        xmax = int(xmax * original_size[1])
 
         # Blur with margin
         new_ymin, new_ymax = max(0, ymin - 10), min(image_np.shape[0], ymax + 10)
