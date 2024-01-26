@@ -251,7 +251,7 @@ def blur_logos(image_path, text, _color):
             (line_width, line_height), _ = cv2.getTextSize(line, font_face, font_scale, thickness)
             text_x = xmin + (box_width - line_width) // 2
             text_y = y_offset + line_height
-            cv2.putText(image_np, line, (text_x, text_y), font_face, font_scale, color_dict[_color], thickness)
+            cv2.putText(image_np, line, (text_x, text_y), font_face, font_scale, _color[::-1], thickness)
             y_offset += line_height + thickness
 
     return image_np[..., ::-1].copy()
