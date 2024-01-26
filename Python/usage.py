@@ -89,7 +89,7 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
         xmin, xmax = xmin * x_scale, xmax * x_scale
         ymin, ymax = ymin * y_scale, ymax * y_scale
 
-        if score > 0.35:
+        if score > 0.3:
             scaled_boxes.append([xmin, ymin, xmax, ymax])
             confidence_scores.append(score)
 
