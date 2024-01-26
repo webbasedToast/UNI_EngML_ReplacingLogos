@@ -33,7 +33,7 @@ def init_model():
     global model
     # Load the model
     model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
-    model.load_state_dict(torch.load('../epoch24.pth'))
+    model.load_state_dict(torch.load('../saved_epochs/240126/epoch10.pth'))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
