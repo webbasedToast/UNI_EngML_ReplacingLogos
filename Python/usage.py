@@ -63,7 +63,7 @@ def preprocess_image(image_path):
     return image, original_size
 
 
-def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
+def scale_boxes_to_original(predictions, original_size, threshold=0.3):
     """
     Scales the bounding boxes returned by the ML-model back to the original image size.
 
@@ -78,7 +78,7 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
 
     boxes = predictions['boxes']
     scores = predictions['scores']
-
+    input_size = (512, 512)
     for box, score in zip(boxes, scores):
         # Scale box coordinates
         xmin, ymin, xmax, ymax = box
@@ -89,14 +89,14 @@ def scale_boxes_to_original(predictions, original_size, input_size=(512, 512)):
         xmin, xmax = xmin * x_scale, xmax * x_scale
         ymin, ymax = ymin * y_scale, ymax * y_scale
 
-        if score > 0.3:
+        if score > threshold:
             scaled_boxes.append([xmin, ymin, xmax, ymax])
             confidence_scores.append(score)
 
     return scaled_boxes, confidence_scores
 
 
-def mark_image(image_path):
+def mark_image(image_path, threshold=0.3):
     """
     Takes an image as input and predicts the bounding boxes of potential logos inside the image.
     Will also mark the bounding boxes by drawing them on the image.
@@ -116,22 +116,12 @@ def mark_image(image_path):
 
     # Move the predictions to cpu
     predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
-    scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
+    scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size, threshold)
     print(f"Found {len(scaled_boxes)} logos in the image.")
 
     image_np = cv2.imread(image_path)
-    # image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)  # Out for now
 
-    # Draw bounding boxes
-    for i in range(len(scaled_boxes)):
-        xmin, ymin, xmax, ymax = np.asarray(scaled_boxes[i]).astype(np.int32)
-
-        cv2.rectangle(image_np, (xmin, ymin), (xmax, ymax), (0, 0, 255), 2)
-        # write the score on the image
-        cv2.putText(image_np, str(conf_scores[i].numpy()), (xmin, ymin - 10), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.5, (0, 0, 255), 1)
-
-    return image_np[..., ::-1].copy()
+    return image_np[..., ::-1].copy(), scaled_boxes, conf_scores
 
 
 def wrap_text(text, box_width, font_face, font_scale, thickness):
@@ -155,7 +145,7 @@ def wrap_text(text, box_width, font_face, font_scale, thickness):
     return lines
 
 
-def blur_logos(image_path, text, _color):
+def blur_logos(image_path, text, _color, boxes):
     """
     Takes an image as input and predicts the bounding boxes of potential logos inside the image.
     Will also blurr the space inside any predicted bounding boxes and instead fill it with a custom message.
@@ -169,19 +159,7 @@ def blur_logos(image_path, text, _color):
     """
     global model
 
-    image, original_size = preprocess_image(image_path)
-    device = next(model.parameters()).device
-    image = image.to(device)
-
-    with torch.no_grad():
-        predictions = model(image)
-
-    # Move the predictions to cpu
-    predictions = [{k: v.to('cpu') for k, v in t.items()} for t in predictions]
-    scaled_boxes, conf_scores = scale_boxes_to_original(predictions[0], original_size)
-
     image_np = cv2.imread(image_path)
-    # image_np = cv2.cvtColor(image_np, cv2.COLOR_BGR2RGB)  # Out for now
 
     def is_inside(box1, box2):
         """ Function to check if a box is inside another box. """
@@ -189,8 +167,8 @@ def blur_logos(image_path, text, _color):
 
     # Exclude boxes that are fully inside another larger box
     filtered_boxes = []
-    for i, box in enumerate(scaled_boxes):
-        if not any(is_inside(box, other_box) for j, other_box in enumerate(scaled_boxes) if i != j):
+    for i, box in enumerate(boxes):
+        if not any(is_inside(box, other_box) for j, other_box in enumerate(boxes) if i != j):
             filtered_boxes.append(box)
 
     desaturation_factor = 0.9
