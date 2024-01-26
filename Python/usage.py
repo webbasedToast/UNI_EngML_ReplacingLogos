@@ -32,8 +32,13 @@ def init_model():
     """ Initializes the used faster RCNN Model and imports the model weights gotten in the training step. """
     global model
     # Load the model
-    model = detection_models.fasterrcnn_resnet50_fpn(pretrained=False, num_classes=2)
-    model.load_state_dict(torch.load('../saved_epochs/240126/epoch10.pth'))
+    model = detection_models.fasterrcnn_resnet50_fpn(weights=None, num_classes=2)
+    if torch.cuda.is_available():
+        print("Using CUDA")
+        model.load_state_dict(torch.load('../saved_epochs/240126/epoch10.pth'))
+    else:
+        print("Using CPU")
+        model.load_state_dict(torch.load('../saved_epochs/240126/epoch10.pth', map_location=torch.device('cpu')))
     model.eval()
     model.to('cuda' if torch.cuda.is_available() else 'cpu')
 
